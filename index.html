@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ゆるっと東洋医学 五臓体質診断</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Rounded Mplus 1c"', '"Hiragino Maru Gothic ProN"', '"Meiryo"', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#FF9F43',
+                        secondary: '#10AC84',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel Standalone -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <script>
+        // ブラウザ上でBabelを実行する際、文字列ではなく内蔵のプリセットオブジェクトを直接渡すことで
+        // エラーを回避します。
+        Babel.registerPreset('classic-react', {
+            presets: [
+                [Babel.availablePresets['react'], { runtime: 'classic' }]
+            ]
+        });
+    </script>
+    
+    <style>
+        body {
+            background-color: #fdfcf9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* スムーズなアニメーション */
+        .fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pulse-soft {
+            animation: pulseSoft 2.5s infinite ease-in-out;
+        }
+        @keyframes pulseSoft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.04), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-presets="classic-react">
+        // --- 五臓（肝・心・脾・肺・腎）をモチーフにした可愛いSVGアイコン ---
+        
+        // 1. 肝（かん）: 木、芽、目、のびのび
+        const KanIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22V12"/>
+                <path d="M12 12c2-1 4-1 6-4"/>
+                <path d="M12 14c-2-1-4-1-6-4"/>
+                <path d="M12 8V2"/>
+                <path d="M12 5c2-1 3-3 3-3"/>
+                <path d="M12 5c-2-1-3-3-3-3"/>
+            </svg>
+        );
+
+        // 2. 心（しん）: ハート、火、ときめき
+        const ShinIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            </svg>
+        );
+
+        // 3. 脾（ひ）: お腹、お椀、稲穂（大地の黄色）
+        const HiIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 11a9 9 0 0 1 18 0v1a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+                <path d="M12 2v4"/>
+                <path d="M8 3v2"/>
+                <path d="M16 3v2"/>
+                <path d="M6 16v3a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3"/>
+            </svg>
+        );
+
+        // 4. 肺（はい）: 雲、空気、バリア、白金
+        const HaiIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17.5 19A3.5 3.5 0 0 0 21 15.5c0-2.79-2.54-4.5-5-4.5-.42-1.93-2.04-3.5-4-3.5a4.34 4.34 0 0 0-4 3c-2.42 0-4.5 1.71-4.5 4.5A3.5 3.5 0 0 0 7 19Z"/>
+                <path d="M12 5V2"/>
+                <path d="M16 6l-2 2"/>
+                <path d="M8 6l2 2"/>
+            </svg>
+        );
+
+        // 5. 腎（じん）: 水、生命力、月、エネルギーの貯蔵庫
+        const JinIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 22a7 7 0 0 0 7-7c0-4.3-7-11-7-11S5 10.7 5 15a7 7 0 0 0 7 7z"/>
+                <path d="M12 18a3 3 0 0 0 3-3"/>
+            </svg>
+        );
+
+        // ユーティリティアイコン
+        const ChevronRightIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m9 18 6-6-6-6"/>
+            </svg>
+        );
+
+        const ArrowLeftIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="m12 19-7-7 7-7"/>
+                <path d="M19 12H5"/>
+            </svg>
+        );
+
+        const RotateCcwIcon = () => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+            </svg>
+        );
+
+        // --- Web Audio API を使った優しくゲームライクな効果音 ---
+        const playSound = (type) => {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                
+                if (type === 'click') {
+                    // やさしい「ポクン」という木魚のような音
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(450, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(150, ctx.currentTime + 0.12);
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.12);
+                } else if (type === 'success') {
+                    // 心地よい和風のペンタトニックスケール（レ・ミ・ラ・シ）
+                    const notes = [293.66, 329.63, 440.00, 493.88, 587.33]; // D4, E4, A4, B4, D5
+                    notes.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.0, ctx.currentTime);
+                        gain.gain.linearRampToValueAtTime(0.07, ctx.currentTime + idx * 0.07 + 0.01);
+                        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.07 + 0.5);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(ctx.currentTime + idx * 0.07);
+                        osc.stop(ctx.currentTime + idx * 0.07 + 0.5);
+                    });
+                }
+            } catch (e) {
+                // 自動再生制限などは静かに無視
+            }
+        };
+
+        // 大学生の生活習慣に寄り添った「五臓（ごぞう）」タイプ定義
+        const gozouData = {
+            kan: {
+                name: "「肝（かん）」お疲れタイプ",
+                catchphrase: "ストレス限界！イライラ・目の疲れ注意報",
+                description: "「肝（かん）」は自律神経、感情のコントロール、目の働きを司っています。サークルやバイト、講義の予定がギチギチで、心もからだものびのびできていないサインかも。",
+                advice: "頭であれこれ考えてパンクしそうなときは、とにかくデジタルデトックス！ スマホを置いて、好きな音楽を聴きながら散歩しましょう。空きコマに大学の周りの緑の多い場所を歩くだけでも、すーっと『肝』がゆるんでいきますよ。ハーブやミント系の香りでリフレッシュするのも大吉。",
+                food: "みかん、グレープフルーツなどの柑橘類、しそ、パセリ、セロリ、ジャスミン茶。カフェでは「カモミールティー」や「レモネード」を選んでみてね！",
+                color: "emerald",
+                icon: KanIcon
+            },
+            shin: {
+                name: "「心（しん）」お疲れタイプ",
+                catchphrase: "ハートがそわそわ！ドキドキ・夜ふかしオーバーヒート",
+                description: "「心（しん）」は精神、脳の働き、血液の循環をコントロールしています。テストの緊張、恋の悩み、将来への不安で、頭の中が24時間フル稼働して、熱を帯びてしまっている状態です。",
+                advice: "夜、ベッドに入ってもスマホを見ながらダラダラ考え事をするのはNG！ 余計に「心」が熱くなり目が冴えてしまいます。夜は間接照明にして、チルな音楽をかけながら深呼吸しましょう。ぬるめのお風呂に長めに浸かって熱を逃がしてあげることが、良い眠りへの一番の近道です。",
+                food: "トマト、きゅうり、スイカ、緑茶、小麦製品。おやつに「トマトジュース」を飲んだり、お昼に「おうどん」を優しくいただくのがおすすめです。",
+                color: "rose",
+                icon: ShinIcon
+            },
+            hi: {
+                name: "「脾（ひ）」よわよわタイプ",
+                catchphrase: "胃腸がダレ気味！消化不良・クヨクヨ電池切れ",
+                description: "「脾（ひ）」は、食べものから生きるエネルギーを取り出す「お腹の工場」です。一人暮らしの偏食、朝ごはん抜き、学食や深夜のジャンクフードで胃腸がクタクタになり、エネルギーを作れなくなっています。",
+                advice: "冷たい飲みものや、アイス、お酒のガブ飲みは胃を急激に冷やし、働きをストップさせてしまいます。悩みがち（クヨクヨ）なのも、お腹の弱りからくる東洋医学のサイン。冷たい水は白湯や常温に変え、食事は一口30回よく噛んで食べて、お腹をいたわってあげましょう。",
+                food: "ごはん（炭水化物）、じゃがいも、かぼちゃ、さつまいも、鶏肉。学食なら「親子丼」や「芋煮」、コンビニなら「干し芋」が最高のお腹ケア！",
+                color: "amber",
+                icon: HiIcon
+            },
+            hai: {
+                name: "「肺（はい）」カサカサタイプ",
+                catchphrase: "バリア低下！風邪ひきやすさ＆センチメンタル",
+                description: "「肺（はい）」は、呼吸を通じて気の巡りを助け、肌の潤いやウイルスから身を守る「免疫のバリア」を張っています。エアコンの効いた教室に長時間いたり、乾燥した空気の中で過ごすことでバリアが弱まっています。",
+                advice: "季節の変わり目の気温差や、エアコンの風にからだが負けやすくなっています。通学時には薄手のストールや羽織るものを一枚持ち歩き、首の後ろを冷やさないようにしましょう。お部屋の加湿も大切。寂しがり屋になったりセンチメンタルになるのも「肺」の弱りからなので、自分をいっぱい褒めてあげてね。",
+                food: "豆腐、豆乳、大根、蓮根、梨、白ごま。コンビニで「温かい豆乳ラテ」を買ったり、自炊で「大根とお豆腐のお味噌汁」を作るのが超おすすめ！",
+                color: "zinc",
+                icon: HaiIcon
+            },
+            jin: {
+                name: "「腎（じん）」ヘトヘトタイプ",
+                catchphrase: "スタミナすからかん！冷え・お疲れ省エネモード",
+                description: "「腎（じん）」は、生まれ持った生命エネルギー（スタミナ）を蓄え、水分代謝や骨・耳の働きを司る、からだの「バッテリー」です。連日の徹夜課題、深夜バイト、寝不足でバッテリー残量が15%以下になっています。",
+                advice: "「腎」の弱りには、とにかく『睡眠』と『温め』が最大の特効薬です！ テストや課題があっても、思い切って早めに寝て、翌朝やる方が効率もアップしますよ。シャワーだけで済ませず、しっかり足元（湯船）を温めて。将来の漠然とした不安を強く感じるのも、バッテリー不足のせいです。まずは休んで充電しよう！",
+                food: "黒ごま、黒豆、海苔、ひじき、しじみ、エビ。コンビニおにぎりで「昆布」や「海苔多め」を選んだり、おやつに「黒ごまスイーツ」がベストチャージ！",
+                color: "indigo",
+                icon: JinIcon
+            }
+        };
+
+        const colorMap = {
+            emerald: { bg: 'bg-emerald-50', text: 'text-emerald-800', border: 'border-emerald-200', bar: 'bg-emerald-400', hover: 'hover:bg-emerald-100', accent: 'emerald' },
+            rose: { bg: 'bg-rose-50', text: 'text-rose-800', border: 'border-rose-200', bar: 'bg-rose-400', hover: 'hover:bg-rose-100', accent: 'rose' },
+            amber: { bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200', bar: 'bg-amber-400', hover: 'hover:bg-amber-100', accent: 'amber' },
+            zinc: { bg: 'bg-zinc-100', text: 'text-zinc-800', border: 'border-zinc-300', bar: 'bg-zinc-400', hover: 'hover:bg-zinc-200', accent: 'zinc' },
+            indigo: { bg: 'bg-indigo-50', text: 'text-indigo-800', border: 'border-indigo-200', bar: 'bg-indigo-400', hover: 'hover:bg-indigo-100', accent: 'indigo' }
+        };
+
+        // 大学生の生活にフォーカスした五臓タイプ質問（全30問 / 各タイプ6問）
+        const questionsList = [
+            // 【肝タイプ】(1-6)
+            { id: 1, type: 'kan', text: '履修登録、バイト、友達関係のことで、最近すぐイライラしたりモヤモヤする。', tip: '「肝」は自律神経の働きを司るため、ストレスが溜まると最初にSOSを出す場所です。' },
+            { id: 2, type: 'kan', text: 'スマホの画面の見すぎやレジュメの読み込みで、目がしょぼしょぼ・疲れやすい。', tip: '東洋医学では「目は肝の働きを表す」と言われ、目の酷使は「肝」を直接疲れさせます。' },
+            { id: 3, type: 'kan', text: '固いイスでの長時間の講義やPC作業で、肩や首のバキバキ感がひどい。', tip: '「肝」は全身の筋肉の緊張もコントロールしています。ストレスがたまると肩が凝りやすいです。' },
+            { id: 4, type: 'kan', text: 'お腹が張ったりガスが溜まりやすく、無意識に「はぁ…」とため息をよくつく。', tip: 'ため息は、滞った「気（エネルギー）」を外へ逃がそうとする「肝」の防衛反応です。' },
+            { id: 5, type: 'kan', text: '気分の浮き沈みが激しく、感情のコントロールが難しく感じることがある。', tip: '情緒を安定させる機能（疎泄作用）が、忙しさや緊張でキャパオーバーになっています。' },
+            { id: 6, type: 'kan', text: '頭が締め付けられるようにキューッと痛くなったり、身体のどこかが張りやすい。', tip: '気の流れが滞って一箇所に詰まると、張るような痛みが頭や脇腹、体に現れます。' },
+
+            // 【心タイプ】(7-12)
+            { id: 7, type: 'shin', text: 'テストや発表、サークルのイベント、面接などの前に、心臓がドキドキ緊張しやすい。', tip: '「心」は精神や心臓の鼓動をコントロールする主役。緊張は「心」の熱を上げます。' },
+            { id: 8, type: 'shin', text: '夜ベッドに入っても、その日の出来事や明日の不安が浮かんできてなかなか寝付けない。', tip: '「心」が熱を持ちオーバーヒートすると、精神が落ち着かず脳が眠れなくなります。' },
+            { id: 9, type: 'shin', text: '変な夢をたくさん見たり、夜中にふと途中で目が覚めてしまうことが多い。', tip: '眠りの浅さは、精神を宿す「心」が休まらずにふわふわと浮き上がっているサインです。' },
+            { id: 10, type: 'shin', text: '最近、提出物の期限をド忘れしたり、集中力が続かないと感じることが増えた。', tip: '「心」は東洋医学で思考や記憶力を司るため、お疲れの時は物忘れや上の空になりがち。' },
+            { id: 11, type: 'shin', text: '夕方から夜にかけて顔がカァーッと赤くなったり、手のひらや足の裏がほてる。', tip: 'うるおい（冷却水）が減り、体内の熱暴走が夕方以降ののぼせとなって現れます。' },
+            { id: 12, type: 'shin', text: 'ふとした時に寂しさに襲われたり、漠然とした不安感で心がソワソワする。', tip: '精神を安定させる「心」のパワーが落ちると、理由のない不安や孤独感が顔を出します。' },
+
+            // 【脾タイプ】(13-18)
+            { id: 13, type: 'hi', text: '一人暮らしのテキトーな食事や、学食の唐揚げなど油っこいもので胃もたれしやすい。', tip: '「脾」はデリケートなお腹の工場。冷たいものやジャンクフードが大の苦手です。' },
+            { id: 14, type: 'hi', text: '昼食を終えたあとの午後の講義中、耐えられないほどの眠気に襲われる。', tip: '消化のために少ないエネルギーがすべてお腹に集中してしまい、脳が省エネ状態になります。' },
+            { id: 15, type: 'hi', text: 'とにかく体がいつもだる重く、少し動くだけでも億劫に感じてサボりたくなる。', tip: '食べものから元気の源「気」を作る「脾」が弱ると、全身がエネルギー不足（だるさ）に。' },
+            { id: 16, type: 'hi', text: 'お腹を下しやすかったり、逆に便がゆるゆる・すっきり出ないことが多い。', tip: '水分を吸収して適切な形にする「脾」のコントロール力が低下しているサインです。' },
+            { id: 17, type: 'hi', text: 'テストの結果や他人の目が気になって、いつまでもクヨクヨ思い悩みやすい。', tip: '思考を司る「意」は「脾」と深くつながっており、脾虚になるとクヨクヨ思考が止まらなくなります。' },
+            { id: 18, type: 'hi', text: '朝起きた時に全くお腹が空いておらず、朝ごはんをスキップしがちである。', tip: '前日の消化が追いついておらず、お腹の工場がまだストライキを起こしている状態です。' },
+
+            // 【肺タイプ】(19-24)
+            { id: 19, type: 'hai', text: '季節の変わり目や、周りで風邪が流行るとすぐに体調を崩してもらいがち。', tip: '「肺」は体表にバリア（衛気）を張っています。ここが弱いと、外気の変化にすぐ負けます。' },
+            { id: 20, type: 'hai', text: '空気が乾燥していると喉がカサカサしやすく、一度咳が出始めると長引きやすい。', tip: '「肺」はみずみずしい潤いを好むデリケートな臓器。乾燥するとすぐダメージを受けます。' },
+            { id: 21, type: 'hai', text: '朝起きたとき、まだ寒くないのに鼻水・鼻づまり、くしゃみが出やすい。', tip: '呼吸器の入り口である「鼻」は「肺」の働きをそのまま映し出します。バリア低下のサイン。' },
+            { id: 22, type: 'hai', text: '肌がカサカサして粉をふきやすかったり、ニキビや肌荒れが治りにくい。', tip: '「肺は皮毛を司る」と言われ、お肌の水分調整や免疫バリアも肺が管理しています。' },
+            { id: 23, type: 'hai', text: '夕暮れ時や雨の日に、悲しい気持ちになりやすく、センチメンタルになりがち。', tip: '悲しみや憂いの感情は「肺」と結びついています。肺が弱ると心がシュンとしやすくなります。' },
+            { id: 24, type: 'hai', text: '教室や通学電車などのエアコンの風（冷気や暖気）に敏感で、すぐ調子が悪くなる。', tip: '皮膚の毛穴の開閉調節（温度調整）も「肺」の役割。ここが鈍るとエアコン風が天敵に。' },
+
+            // 【腎タイプ】(25-30)
+            { id: 25, type: 'jin', text: '深夜までの課題、バイト、または遊びの徹夜のあと、疲れが何日も抜けない。', tip: '「腎」はからだの予備バッテリー。寝不足や過労は「腎」の貯金をダイレクトに削ります。' },
+            { id: 26, type: 'jin', text: '手足や腰回りが冷えやすく、夏場のクーラーや冬場の寒さが本当に苦手。', tip: '「腎」はからだのボイラー（温める力：腎陽）です。ここが弱ると芯から冷えを感じます。' },
+            { id: 27, type: 'jin', text: '夕方になると足がパンパンにむくんだり、靴が窮屈に感じる。', tip: '不要な水分をろ過して尿として出す「腎」の水分コントロール力が低下しています。' },
+            { id: 28, type: 'jin', text: '階段を上るときに膝がカクカクしたり、ちょっとした時に耳鳴りがすることがある。', tip: '骨や耳は「腎」のサポートを直接受けているパーツ。ここがだるいのは腎からのアラート。' },
+            { id: 29, type: 'jin', text: '就活、進路、将来のお金のことなど、漠然とした「恐れ・不安」を抱きやすい。', tip: '「恐れ・驚き」の感情は「腎」と連動します。腎のエネルギーが減ると、不安が強まります。' },
+            { id: 30, type: 'jin', text: 'トイレに行く回数が多すぎる（すぐ行きたくなる）、または極端に少なすぎる。', tip: 'おしっこをしっかり溜めて出す、膀胱との連携（固摂作用）が弱まっています。' }
+        ];
+
+        // 質問をシャッフルする関数（毎回異なる順番で飽きさせないように）
+        const shuffleArray = (array) => {
+            const newArr = [...array];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        };
+
+        // --- スタート画面 ---
+        const StartScreen = ({ onStart }) => {
+            return (
+                <div className="flex flex-col items-center justify-center min-h-screen p-6 text-center fade-in bg-gradient-to-b from-emerald-50/30 to-amber-50/30">
+                    <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-md mb-6 pulse-soft border border-emerald-100">
+                        <span className="text-4xl">🍵</span>
+                    </div>
+                    <div className="inline-block bg-emerald-100 text-emerald-800 text-xs font-extrabold px-3.5 py-1 rounded-full mb-3">
+                        五臓でみるセルフケア
+                    </div>
+                    <h1 className="text-3xl font-black text-gray-800 mb-2 tracking-tight">ゆるっと東洋医学</h1>
+                    <h2 className="text-xl font-bold text-emerald-700 mb-8">五臓体質診断</h2>
+                    
+                    <div className="bg-white p-6 rounded-2xl shadow-xs mb-8 max-w-sm w-full border border-gray-100 card-shadow text-left">
+                        <p className="text-gray-600 text-sm leading-relaxed">
+                            東洋医学では、からだをコントロールする重要な5つのシステム<strong>「五臓（肝・心・脾・肺・腎）」</strong>のバランスを大切にします。<br/><br/>
+                            1限の起きづらさ、テスト前のドキドキ、胃もたれ、エアコンでのカサカサ…その原因を特定し、<strong>今日からできるゆるセルフケア</strong>を見つけましょう！
+                        </p>
+                    </div>
+
+                    <button 
+                        onClick={() => {
+                            playSound('click');
+                            onStart();
+                        }}
+                        className="bg-primary text-white font-black py-4 px-12 rounded-full shadow-lg hover:shadow-xl transform active:scale-95 transition-all flex items-center gap-2 text-lg hover:bg-orange-500"
+                    >
+                        診断をはじめる <ChevronRightIcon />
+                    </button>
+                    <p className="text-xs text-gray-400 mt-6">所要時間: 約3〜4分 / 全30問</p>
+                </div>
+            );
+        };
+
+        // --- 質問回答画面 ---
+        const QuestionScreen = ({ currentQuestion, currentIndex, total, onAnswer, onBack }) => {
+            const progress = ((currentIndex) / total) * 100;
+            const [showTip, setShowTip] = React.useState(false);
+
+            // 質問が変わったらヒントを閉じる
+            React.useEffect(() => {
+                setShowTip(false);
+            }, [currentIndex]);
+
+            return (
+                <div className="flex flex-col min-h-screen p-5 max-w-md mx-auto fade-in justify-between">
+                    <div>
+                        {/* Header */}
+                        <div className="flex items-center justify-between mb-6 mt-2">
+                            <button 
+                                onClick={() => {
+                                    playSound('click');
+                                    onBack();
+                                }}
+                                className={`p-2.5 text-gray-500 hover:bg-gray-100 rounded-full transition-colors active:scale-90 ${currentIndex === 0 ? 'invisible' : ''}`}
+                                disabled={currentIndex === 0}
+                                aria-label="戻る"
+                            >
+                                <ArrowLeftIcon />
+                            </button>
+                            <span className="text-gray-500 font-bold bg-white px-3.5 py-1.5 rounded-full border border-gray-100 text-xs shadow-xs">
+                                Q. {currentIndex + 1} / {total}
+                            </span>
+                            <div className="w-10"></div>
+                        </div>
+
+                        {/* Progress Bar */}
+                        <div className="w-full bg-gray-200 rounded-full h-3 mb-8 shadow-inner relative overflow-hidden">
+                            <div 
+                                className="bg-secondary h-full rounded-full transition-all duration-300 ease-out" 
+                                style={{ width: `${progress}%` }}
+                            ></div>
+                        </div>
+
+                        {/* Question Card */}
+                        <div className="bg-white rounded-3xl p-7 shadow-xs mb-6 flex flex-col justify-center min-h-[180px] border border-gray-100 card-shadow relative">
+                            <div className="absolute top-4 left-4 bg-orange-50 text-orange-600 text-xs font-bold px-2.5 py-1 rounded-md">
+                                からだ・こころの様子
+                            </div>
+                            <h3 className="text-lg md:text-xl font-bold text-gray-800 leading-relaxed text-center px-2 mt-4">
+                                {currentQuestion.text}
+                            </h3>
+                        </div>
+
+                        {/* Eastern Wisdom Accordion */}
+                        <div className="mb-6">
+                            <button 
+                                onClick={() => {
+                                    playSound('click');
+                                    setShowTip(!showTip);
+                                }}
+                                className="w-full flex items-center justify-between bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-xl p-3 text-xs font-bold transition-colors"
+                            >
+                                <span className="flex items-center gap-1.5">
+                                    <span className="text-base">💭</span> 東洋医学のプチ解説を見る
+                                </span>
+                                <span className={`transform transition-transform duration-200 ${showTip ? 'rotate-90' : ''}`}>▶</span>
+                            </button>
+                            {showTip && (
+                                <div className="bg-emerald-50/20 border-x border-b border-emerald-100/60 rounded-b-xl p-4 text-xs text-gray-600 leading-relaxed fade-in">
+                                    {currentQuestion.tip}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    {}
+                    {/* Answer Buttons (ご要望の3つの選択肢) */}
+                    <div className="flex flex-col gap-3.5 pb-6">
+                        <button 
+                            onClick={() => {
+                                playSound('click');
+                                onAnswer(2); // あてはまる
+                            }}
+                            className="bg-white border-2 border-primary text-primary font-black py-4 rounded-2xl shadow-xs hover:bg-orange-50 active:scale-[0.98] transition-all text-base md:text-lg flex items-center justify-center gap-2"
+                        >
+                            👍 あてはまる
+                        </button>
+                        <button 
+                            onClick={() => {
+                                playSound('click');
+                                onAnswer(1); // ときどき
+                            }}
+                            className="bg-white border-2 border-emerald-500 text-emerald-600 font-bold py-3.5 rounded-2xl shadow-xs hover:bg-emerald-50/30 active:scale-[0.98] transition-all text-base flex items-center justify-center gap-2"
+                        >
+                            ✨ ときどき
+                        </button>
+                        <button 
+                            onClick={() => {
+                                playSound('click');
+                                onAnswer(0); // ない
+                            }}
+                            className="bg-gray-100 hover:bg-gray-200 text-gray-500 font-bold py-3.5 rounded-2xl active:scale-[0.98] transition-all text-base flex items-center justify-center gap-2"
+                        >
+                            ✖ ない
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- 結果画面 ---
+        const ResultScreen = ({ scores, onRestart }) => {
+            // 最もスコアの高い五臓（メインタイプ）の特定
+            let maxScore = -1;
+            let topType = 'kan'; // デフォルト
+            
+            const totalScores = {
+                kan: 0, shin: 0, hi: 0, hai: 0, jin: 0
+            };
+
+            Object.keys(scores).forEach(type => {
+                totalScores[type] = scores[type];
+                if (scores[type] > maxScore) {
+                    maxScore = scores[type];
+                    topType = type;
+                }
+            });
+
+            const result = gozouData[topType];
+            const ResultIcon = result.icon;
+            const colors = colorMap[result.color];
+
+            // スコアを並び替えて一覧表示用データを構築
+            const sortedScores = Object.entries(totalScores)
+                .map(([type, score]) => ({ type, score }))
+                .sort((a, b) => b.score - a.score);
+
+            const maxPossibleScore = 12; // 6問 × 最大2点 = 12点
+
+            // マウント時に雅やかな和風成功音を再生
+            React.useEffect(() => {
+                playSound('success');
+            }, []);
+
+            return (
+                <div className="flex flex-col min-h-screen p-5 max-w-md mx-auto fade-in pb-16">
+                    <div className="text-center mb-5 mt-4">
+                        <span className="text-xs font-bold text-orange-500 tracking-widest bg-orange-50 px-3 py-1 rounded-full border border-orange-100">DIAGNOSIS RESULT</span>
+                        <h2 className="text-xl font-extrabold text-gray-800 mt-2">あなたの今のメインお疲れ五臓は…</h2>
+                    </div>
+
+                    {}
+                    {/* Main Result Card */}
+                    <div className={`${colors.bg} rounded-3xl p-6 mb-6 border-2 ${colors.border} shadow-sm relative overflow-hidden`}>
+                        <div className={`absolute -top-6 -right-6 opacity-5 ${colors.text}`}>
+                            <ResultIcon />
+                        </div>
+                        
+                        <div className="flex flex-col items-center text-center relative z-10">
+                            <div className={`w-16 h-16 bg-white rounded-full flex items-center justify-center mb-3 shadow-md border ${colors.border} ${colors.text}`}>
+                                <ResultIcon />
+                            </div>
+                            <span className={`text-xs font-black px-3.5 py-1 bg-white rounded-full mb-2 shadow-2xs ${colors.text}`}>
+                                {result.catchphrase}
+                            </span>
+                            <h1 className={`text-2xl font-black mb-4 ${colors.text}`}>
+                                {result.name}
+                            </h1>
+                            <p className="text-xs leading-relaxed text-left text-gray-700 bg-white/80 p-4 rounded-2xl shadow-2xs border border-white">
+                                {result.description}
+                            </p>
+                        </div>
+                    </div>
+
+                    {}
+                    {/* Advice Section */}
+                    <div className="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 mb-4 card-shadow">
+                        <h3 className="flex items-center gap-2 text-base font-bold text-gray-800 mb-3 border-b pb-2 border-gray-100">
+                            <span className="text-xl">💡</span> 大学生のためのゆるケア
+                        </h3>
+                        <p className="text-gray-600 text-xs leading-relaxed">
+                            {result.advice}
+                        </p>
+                    </div>
+
+                    {/* Food Recommendation Section */}
+                    <div className="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 mb-6 card-shadow">
+                        <h3 className="flex items-center gap-2 text-base font-bold text-gray-800 mb-3 border-b pb-2 border-gray-100">
+                            <span className="text-xl">🍲</span> 今日から選べるおすすめフード
+                        </h3>
+                        <p className="text-gray-600 text-xs leading-relaxed mb-3">
+                            サークル帰りのコンビニや、学食でのメニュー選びで迷ったらこれをプラスしてみてね。
+                        </p>
+                        <div className={`${colors.bg} border ${colors.border} rounded-xl p-3 text-xs ${colors.text} font-black text-center`}>
+                            {result.food}
+                        </div>
+                    </div>
+
+                    {}
+                    {/* Balance Chart (五臓グラフ) */}
+                    <div className="bg-white rounded-2xl p-5 shadow-xs border border-gray-100 mb-8 card-shadow">
+                        <h3 className="text-base font-bold text-gray-800 mb-4 pb-2 border-b border-gray-100">五臓のお疲れ度バランス</h3>
+                        <div className="space-y-3">
+                            {sortedScores.map((item) => {
+                                const typeData = gozouData[item.type];
+                                const typeColors = colorMap[typeData.color];
+                                const percentage = (item.score / maxPossibleScore) * 100;
+                                
+                                return (
+                                    <div key={item.type} className="flex items-center gap-3">
+                                        <div className="w-24 text-xs font-bold text-gray-600 truncate flex items-center gap-1">
+                                            <span>{typeData.name.split('「')[1].split('」')[0]}</span>
+                                            <span className="text-[10px] text-gray-400 font-normal">のお疲れ</span>
+                                        </div>
+                                        <div className="flex-grow bg-gray-100 rounded-full h-3.5 relative overflow-hidden">
+                                            <div 
+                                                className={`h-full rounded-full ${typeColors.bar} transition-all duration-1000 ease-out`}
+                                                style={{ width: `${Math.max(percentage, 3)}%` }} // 0点でもちょっと見えるように最低幅確保
+                                            ></div>
+                                        </div>
+                                        <div className="w-10 text-right text-xs font-black text-gray-500">
+                                            {item.score}pt
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                        <p className="text-[10px] text-gray-400 mt-4 leading-normal">
+                            ※点数が高いほど、その五臓の働きが滞ったり弱ったり（失調）していることを表します。同点の場合は、複数の臓器が同時にSOSを出している状態です。
+                        </p>
+                    </div>
+
+                    {/* Action Button */}
+                    <button 
+                        onClick={() => {
+                            playSound('click');
+                            onRestart();
+                        }}
+                        className="w-full bg-white border-2 border-gray-300 text-gray-700 font-bold py-3.5 rounded-2xl shadow-xs hover:bg-gray-50 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-base"
+                    >
+                        <RotateCcwIcon /> もう一度診断する
+                    </button>
+                </div>
+            );
+        };
+
+        // --- メインアプリケーションコンポーネント ---
+        const App = () => {
+            const [gameState, setGameState] = React.useState('start'); // 'start', 'playing', 'result'
+            const [questions, setQuestions] = React.useState([]);
+            const [currentIndex, setCurrentIndex] = React.useState(0);
+            
+            // 各五臓のスコア集計
+            const [scores, setScores] = React.useState({
+                kan: 0, shin: 0, hi: 0, hai: 0, jin: 0
+            });
+            
+            // 戻るボタン用の回答履歴スタック
+            const [history, setHistory] = React.useState([]);
+
+            const handleStart = () => {
+                // 30問の順番を毎回シャッフルしてゲーム性を高める
+                setQuestions(shuffleArray(questionsList));
+                setCurrentIndex(0);
+                setScores({ kan: 0, shin: 0, hi: 0, hai: 0, jin: 0 });
+                setHistory([]);
+                setGameState('playing');
+            };
+
+            const handleAnswer = (points) => {
+                const currentQ = questions[currentIndex];
+                
+                // 履歴をスタックに保存
+                setHistory([...history, { type: currentQ.type, points }]);
+
+                // スコアを加算
+                const newScores = { ...scores };
+                newScores[currentQ.type] += points;
+                setScores(newScores);
+
+                // 次の質問、もしくは終了判定
+                if (currentIndex < questions.length - 1) {
+                    setCurrentIndex(currentIndex + 1);
+                } else {
+                    setGameState('result');
+                }
+            };
+
+            const handleBack = () => {
+                if (currentIndex > 0) {
+                    const newHistory = [...history];
+                    const lastAnswer = newHistory.pop();
+                    
+                    // スコアを減算して1つ前に戻す
+                    const newScores = { ...scores };
+                    newScores[lastAnswer.type] -= lastAnswer.points;
+                    
+                    setHistory(newHistory);
+                    setScores(newScores);
+                    setCurrentIndex(currentIndex - 1);
+                }
+            };
+
+            return (
+                <div className="font-sans text-gray-800 bg-[#fdfcf9] min-h-screen">
+                    {gameState === 'start' && <StartScreen onStart={handleStart} />}
+                    {gameState === 'playing' && (
+                        <QuestionScreen 
+                            currentQuestion={questions[currentIndex]}
+                            currentIndex={currentIndex}
+                            total={questions.length}
+                            onAnswer={handleAnswer}
+                            onBack={handleBack}
+                        />
+                    )}
+                    {gameState === 'result' && <ResultScreen scores={scores} onRestart={handleStart} />}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
